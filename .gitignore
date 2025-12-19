@@ -45,3 +45,5 @@ cython_debug/
 #MLflow tracking
 mlruns/
 .mlflow/
+
+models
