@@ -2,11 +2,18 @@ import pandas as pd
 import joblib
 import mlflow
 import mlflow.sklearn
+import matplotlib.pyplot as plt
+import seaborn as sns
 
 from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.naive_bayes import ComplementNB
 from sklearn.model_selection import train_test_split, GridSearchCV
-from sklearn.metrics import accuracy_score, f1_score, classification_report
+from sklearn.metrics import (
+    accuracy_score,
+    f1_score,
+    classification_report,
+    confusion_matrix
+)
 
 
 def load_data():
@@ -27,7 +34,7 @@ def main():
         X, y, test_size=0.3, stratify=y, random_state=42
     )
 
-    #CountVectorizer 
+    # CountVectorizer
     vectorizer = CountVectorizer(
         max_features=3000,
         ngram_range=(1, 2),
@@ -56,7 +63,7 @@ def main():
 
     mlflow.set_experiment("Naive Bayes")
 
-    with mlflow.start_run(run_name="CountVectorizer_ComplementNB"):
+    with mlflow.start_run(run_name="CountVectorizer_ComplementNB_2"):
         print("Training Naive Bayes...")
         grid.fit(X_train, y_train)
 
@@ -66,10 +73,35 @@ def main():
         acc = accuracy_score(y_test, y_pred)
         f1 = f1_score(y_test, y_pred)
 
+        # Confusion Matrix
+        cm = confusion_matrix(y_test, y_pred)
+
+        plt.figure(figsize=(6, 5))
+        sns.heatmap(
+            cm,
+            annot=True,
+            fmt="d",
+            cmap="Greys",
+            xticklabels=["Negative", "Positive"],
+            yticklabels=["Negative", "Positive"]
+        )
+        plt.title("Complement Naive Bayes Confusion Matrix")
+        plt.xlabel("Predicted")
+        plt.ylabel("True")
+
+        cm_path = "confusion_matrix_nb.png"
+        plt.savefig(cm_path, bbox_inches="tight")
+        plt.show()
+
+        # MLflow logging
         mlflow.log_params(grid.best_params_)
         mlflow.log_metric("accuracy", acc)
         mlflow.log_metric("f1", f1)
 
+        # Log confusion matrix image
+        mlflow.log_artifact(cm_path)
+
+        # Log model
         mlflow.sklearn.log_model(
             best_model,
             name="naive_bayes_model",

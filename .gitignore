@@ -47,3 +47,5 @@ mlruns/
 .mlflow/
 
 models
+
+*.png

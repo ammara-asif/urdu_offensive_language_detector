@@ -1,10 +1,3 @@
-"""
-Configuration Module
-
-Central place for all configuration parameters and constants.
-Organize parameters by category for easy management.
-"""
-
 import os
 from pathlib import Path
 
@@ -34,24 +27,6 @@ NGRAM_RANGE = (1, 2)  # Unigrams and bigrams
 MIN_DF = 2  # Minimum document frequency
 MAX_DF = 0.95  # Maximum document frequency
 
-# ==================== Model Configuration ====================
-# Model type and hyperparameters
-MODEL_TYPE = 'naive_bayes'  # Options: 'naive_bayes', 'svm', 'logistic_regression', 'random_forest'
-
-# Naive Bayes
-NB_ALPHA = 1.0
-
-# SVM
-SVM_KERNEL = 'linear'
-SVM_C = 1.0
-
-# Logistic Regression
-LR_C = 1.0
-LR_MAX_ITER = 1000
-
-# Random Forest
-RF_N_ESTIMATORS = 100
-RF_MAX_DEPTH = 10
 
 # ==================== Training Configuration ====================
 # Training parameters

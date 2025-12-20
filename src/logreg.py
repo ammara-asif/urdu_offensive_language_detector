@@ -2,9 +2,17 @@ import pandas as pd
 import joblib
 import mlflow
 import mlflow.sklearn
+import matplotlib.pyplot as plt
+import seaborn as sns
+
 from sklearn.model_selection import train_test_split, GridSearchCV
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, classification_report, f1_score
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    f1_score,
+    confusion_matrix
+)
 
 def load_data():
     df = pd.read_csv("./data/processed/clean_data.csv")
@@ -21,7 +29,7 @@ def main():
 
     mlflow.set_experiment("Logistic Regression")
 
-    with mlflow.start_run(run_name="hyperparam_tuning"):
+    with mlflow.start_run(run_name="confusion_mat"):
 
         print("Loading data...")
         X_text, y = load_data()
@@ -35,23 +43,23 @@ def main():
         print("Splitting dataset...")
         X_train, X_test, y_train, y_test = train_test_split(
             X, y,
-            test_size=0.2,
+            test_size=0.3,
             stratify=y,
             random_state=42
         )
 
-        # hyperparameter tuning
+        # Hyperparameter tuning
         param_grid = {
-          "solver": ["saga"],
-          "penalty": ["elasticnet"],
-          "C": [0.1, 1, 10],
-          "l1_ratio": [0.1, 0.5, 0.9],
-          "class_weight": ["balanced"],
-          "max_iter": [3000]
+            "solver": ["saga"],
+            "penalty": ["elasticnet"],
+            "C": [0.1, 1, 10],
+            "l1_ratio": [0.1, 0.5, 0.9],
+            "class_weight": ["balanced"],
+            "max_iter": [3000]
         }
-        
+
         log_reg = LogisticRegression()
-        
+
         print("Running GridSearchCV...")
         grid = GridSearchCV(
             estimator=log_reg,
@@ -67,7 +75,7 @@ def main():
         print("Best parameters:", grid.best_params_)
         best_model = grid.best_estimator_
 
-        #evaluation
+        # Evaluation
         y_pred = best_model.predict(X_test)
 
         acc = accuracy_score(y_test, y_pred)
@@ -78,12 +86,35 @@ def main():
         print("F1 Score:", f1)
         print(report)
 
-        #mlflow tracking
+        # Confusion Matrix
+        cm = confusion_matrix(y_test, y_pred)
+
+        plt.figure(figsize=(6, 5))
+        sns.heatmap(
+            cm,
+            annot=True,
+            fmt="d",
+            cmap="Reds",
+            xticklabels=["Negative", "Positive"],
+            yticklabels=["Negative", "Positive"]
+        )
+        plt.title("Logistic Regression Confusion Matrix (TF-IDF)")
+        plt.xlabel("Predicted")
+        plt.ylabel("True")
+
+        cm_path = "confusion_matrix_logreg.png"
+        plt.savefig(cm_path, bbox_inches="tight")
+        plt.show()
+
+        # MLflow tracking
         mlflow.log_params(grid.best_params_)
         mlflow.log_metric("accuracy", acc)
         mlflow.log_metric("f1_score", f1)
 
-        # log the model in MLflow
+        # Log confusion matrix image
+        mlflow.log_artifact(cm_path)
+
+        # Log model
         mlflow.sklearn.log_model(
             best_model,
             name="logreg_model",
@@ -92,7 +123,7 @@ def main():
 
         print("Model saved in MLflow.")
 
-        # Save model locally too
+        # Save model locally
         joblib.dump(best_model, "./models/logistic_regression.pkl")
         print("Saved → models/logistic_regression.pkl")
 
